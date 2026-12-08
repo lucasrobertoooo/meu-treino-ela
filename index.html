@@ -1966,7 +1966,7 @@
 
 <script>
 /* ============ VERSÃO (visível na aba Mais pra confirmar deploy) ============ */
-const APP_VERSION = '2026-11-24.03';
+const APP_VERSION = '2026-12-07.01';
 
 /* ============ ÍCONES (Lucide, inline) ============ */
 const I = {
@@ -5148,19 +5148,20 @@ function autoDetectDeload(){
 function paceFactor(d){
   // só sessões do programa atual (ver migrarPlanoRecomposicao): a virada geral e a do próprio dia
   const desde=[ST.meta && ST.meta.progDesde, ST.meta && ST.meta.progDesdeDia && ST.meta.progDesdeDia[d]].filter(Boolean).sort().pop();
-  /* Só sessões plausíveis (10 min a 3 h, com sets), mediana verdadeira e 3 no mínimo — um
-     registro de 72 h de sessão esquecida levava o fator ao teto (15/11/2026). E o tempo REAL
-     inclui a bike, que o modelo não conta: sem descontar, o fator dela saía ~1,4 em vez de ~1 e
-     a duração e os cortes de 45 min/Essencial ficavam errados. */
-  const h=sessionsForDay(d).filter(r=>r && r.activeMs>=10*60000 && r.activeMs<=3*3600000 && r.sets!==0 && (!desde || String(r.date||'')>=desde));
-  if(h.length<3) return 1;
+  /* Ritmo = tempo real de CADA sessão ÷ tempo do modelo para as séries QUE ELA TEVE (07/12/2026).
+     Antes dividia pelo modelo do treino de hoje, e na estimativa o modelo se cancelava: com 3
+     sessões no histórico o número virava a mediana antiga e não mexia com treino, semana ou série. */
+  const forca=dayEx(d).filter(e=>e && e.t!=='cardio');
+  const nCardio=dayEx(d).length-forca.length;
+  const series=forca.reduce((a,e)=>a+exSets(e),0);
+  const porSerie=series ? forca.reduce((a,e)=>a+exMinutes(e, exSets(e)),0)/series : 0;
+  const h=sessionsForDay(d).filter(r=>r && r.activeMs>=10*60000 && r.activeMs<=3*3600000 && r.sets>nCardio && (!desde || String(r.date||'')>=desde));
+  if(h.length<3 || !(porSerie>0)) return 1;
   const bike=dayEx(d).reduce((a,e)=>a+cardioMinutes(e),0);
-  const mins=h.slice(0,6).map(r=>Math.max(1, r.activeMs/60000-bike)).sort((a,b)=>a-b);
-  const meio=mins.length/2;
-  const real=mins.length%2 ? mins[Math.floor(meio)] : (mins[meio-1]+mins[meio])/2;
-  const modelo=dayEx(d).reduce((a,e)=>a+exMinutes(e),0);
-  if(!(modelo>0) || !(real>0)) return 1;
-  return Math.min(1.8, Math.max(0.6, real/modelo));
+  const rs=h.slice(0,6).map(r=>Math.max(1, r.activeMs/60000-bike)/((r.sets-nCardio)*porSerie)).sort((a,b)=>a-b);
+  const meio=rs.length/2;
+  const ritmo=rs.length%2 ? rs[Math.floor(meio)] : (rs[meio-1]+rs[meio])/2;
+  return Math.min(1.8, Math.max(0.6, ritmo));
 }
 /* Modelo de duração — IGUAL nos dois apps (antes este não contava aquecimento nem trabalho
    unilateral, e subestimava o treino dela em 6 a 18 min por sessão).
@@ -5168,10 +5169,15 @@ function paceFactor(d){
    - "por lado"/"por perna" custa o DOBRO de ciclos exec+descanso
    - cardio entra à parte (cardioMinutes), porque é tempo fixo, não série */
 const EXEC_SEC = {comp:45, iso:35, core:40};
-function exMinutes(e){
+// Séries que a tela mostra hoje: as do plano ou, com séries extras, as registradas.
+function seriesHoje(e){
+  const t=todaySession(exLogId(e));
+  return Math.max(exSets(e), (t && t.sets && t.sets.length) || 0);
+}
+function exMinutes(e, n){
   if(!e || e.t==='cardio') return 0;
   const uni = /por lado|por perna|cada lado|\/lado|\/perna/i.test(String(e.r||''));
-  const sets = exSets(e) * (uni ? 2 : 1);
+  const sets = (n ?? seriesHoje(e)) * (uni ? 2 : 1);
   const exec = EXEC_SEC[e.t] ?? 35;
   const rest = REST[e.t] ?? 90;
   const warm = e.t==='comp' ? 2*(25+45) : 0;
@@ -5615,6 +5621,8 @@ function renderDay(d){
   const tcPlan = shortPlan(d, tcMin);
   // dia só de bike (dia 5): sem exercício de força, não há o que cortar nem trocar por cardio
   const soCardio = !dayEx(d).some(x=>x && x.t!=='cardio');
+  // no dia de mais cardio o total tira o que foi apagado e soma a bike estendida
+  const cdMin = cdPlan ? dayMinutes(d) - [...cdPlan.fora].reduce((a,i)=>a+exMinutes(dayEx(d)[i])*paceFactor(d),0) + Math.max(0, cdPlan.cardioMin-cdPlan.baseMin) : 0;
   if(!soCardio){
     const opcoes=[[0,'Normal'],[45,'45 min'],[25,'Essencial']].map(([mm,rot])=>
       `<button class="tc-opt ${mm===tcMin&&!cdOn?'on':''}" onclick="setShortDay('${d}',${mm})">${rot}</button>`).join('');
@@ -5635,7 +5643,7 @@ function renderDay(d){
     h+=`<div class="timecap">
       <div class="tc-hd">
         <span class="tc-l">Tempo hoje</span>
-        <span class="tc-v">~${tcMin?tcPlan.estMin:Math.round(dayMinutes(d))} min${tcMin?` <small>de ${tcPlan.total}</small>`:''}</span>
+        <span class="tc-v">~${tcMin?tcPlan.estMin:Math.round(cdPlan?cdMin:dayMinutes(d))} min${tcMin?` <small>de ${tcPlan.total}</small>`:''}</span>
       </div>
       <div class="tc-opts">${opcoes}</div>
       ${nota?`<div class="tc-note">${nota}</div>`:''}

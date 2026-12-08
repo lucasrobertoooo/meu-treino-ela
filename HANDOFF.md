@@ -2,7 +2,9 @@
 
 PWA single-file de treino pra ela. **iPhone (desde 19/09/2026) — e o Android antigo enquanto durar; os dois sincronizam pelo mesmo Worker.** Fork do MeuTreino (do Lucas) que **já divergiu bastante** — não assuma que o que vale lá vale aqui.
 
-**Última atualização:** 2026-11-24.03 (Meta por série seguindo as regras do PLANO dela; graviton ao contrário. SHELL v86)
+**Última atualização:** 2026-12-07.01 (tempo estimado varia com treino, semana e séries extras. `paceFactor` = real ÷ modelo das séries de CADA sessão; nunca dividir pelo modelo do dia de hoje, que se cancela. SHELL v87)
+
+**Antes:** 2026-11-24.03 (Meta por série seguindo as regras do PLANO dela; graviton ao contrário. SHELL v86)
 
 ### Meta por série (2026-11-24.02) — os dois apps, parâmetros diferentes
 A Meta era um número único tirado da pior série, e a carga só subia com todas no topo. Agora cada série parte do que ela fez (`alvosPorSerie`), a carga sobe por `topoAtingido`, e o card mostra o esforço (`metaTxt`/`esforcoTxt`).
