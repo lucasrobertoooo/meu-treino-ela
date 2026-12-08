@@ -2,7 +2,9 @@
 
 PWA single-file de treino pra ela. **iPhone (desde 19/09/2026) — e o Android antigo enquanto durar; os dois sincronizam pelo mesmo Worker.** Fork do MeuTreino (do Lucas) que **já divergiu bastante** — não assuma que o que vale lá vale aqui.
 
-**Última atualização:** 2026-12-07.01 (tempo estimado varia com treino, semana e séries extras. `paceFactor` = real ÷ modelo das séries de CADA sessão; nunca dividir pelo modelo do dia de hoje, que se cancela. SHELL v87)
+**Última atualização:** 2026-12-08.01 (do app dele: card de músculo parado, média de 4 semanas, "outra máquina" fora da progressão. NÃO portados de propósito: cobrança de peso/medida (evidência de auto-pesagem), dispensa da semana leve e troca de exercício (mudam o plano dela). SHELL v88)
+
+**Antes:** 2026-12-07.01 (tempo estimado varia com treino, semana e séries extras. `paceFactor` = real ÷ modelo das séries de CADA sessão; nunca dividir pelo modelo do dia de hoje, que se cancela. SHELL v87)
 
 **Antes:** 2026-11-24.03 (Meta por série seguindo as regras do PLANO dela; graviton ao contrário. SHELL v86)
 

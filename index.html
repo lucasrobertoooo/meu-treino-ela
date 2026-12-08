@@ -1966,7 +1966,7 @@
 
 <script>
 /* ============ VERSÃO (visível na aba Mais pra confirmar deploy) ============ */
-const APP_VERSION = '2026-12-07.01';
+const APP_VERSION = '2026-12-08.01';
 
 /* ============ ÍCONES (Lucide, inline) ============ */
 const I = {
@@ -2774,6 +2774,29 @@ function desfazerReancoraMeso(){
   showToast('Mesociclo de volta onde estava', 'ok', 2400);
 }
 // card do aviso: só nos 14 dias seguintes ao recomeço, e some se for desfeito
+// Músculo que ficou pra trás enquanto os outros seguiram (parada geral é assunto do card de pausa).
+function musculosParados(){
+  const geral=diasSemTreino(); if(!geral || geral.dias>=7) return [];
+  const ult={};
+  for(const id of Object.keys(ST.logs)){
+    const ex=exDoLog(id); if(!ex||!ex.mg) continue;
+    for(const x of ST.logs[id]){
+      if(!validDoneCount(x.sets)) continue;
+      for(const [mg,w] of Object.entries(ex.mg)) if(w>=1 && (!ult[mg] || x.date>ult[mg])) ult[mg]=x.date;
+    }
+  }
+  return ['gluteo','gluteo_med','quadriceps','posterior','costas']
+    .filter(mg=>ult[mg]).map(mg=>({mg, dias:daysBetween(ult[mg], today())})).filter(x=>x.dias>=9);
+}
+function cardAtrasados(){
+  const l=musculosParados(); if(!l.length) return '';
+  const seq=diasProg(), i0=Math.max(0, seq.indexOf(suggestedNextDay()));
+  const dia=seq.map((_,k)=>seq[(i0+k)%seq.length]).find(d=>dayEx(d).some(e=>l.some(x=>((e.mg||{})[x.mg]||0)>=1)));
+  return `<div class="pausa-card">
+    <div class="pc-t">${l.map(x=>`${MG_LABELS[x.mg]}: ${x.dias} dias`).join(' · ')} sem treino</div>
+    <div class="pc-f">${dia?`O <b>${esc(_progBase()[dia].name)}</b> cobre isso: vale fazer no próximo treino.`:''}</div>
+  </div>`;
+}
 function cardPausaMeso(){
   const r=ST.meta && ST.meta.mesoPausa;
   if(!r || r.desfeito || !r.em) return '';
@@ -4078,6 +4101,18 @@ function todaySession(id){
   const h=ST.logs[id]; if(!h) return null;
   const t=diaTreino(); return h.find(s=>s.date===t)||null;
 }
+/* Outra máquina ou academia: a carga não é comparável. A sessão fica no histórico e conta no
+   volume, mas não vira referência de carga nem recorde. */
+function toggleOutra(id, btn){
+  if(!ST.logs[id]) ST.logs[id]=[];
+  const t=diaTreino();
+  let x=ST.logs[id].find(s=>s.date===t);
+  if(!x){ x={date:t, sets:[]}; ST.logs[id].push(x); }
+  if(x.outra) delete x.outra; else x.outra=true;
+  saveK('logs');
+  if(btn) btn.textContent=rotuloOutra(x.outra);
+}
+function rotuloOutra(on){ return on ? '✓ Outra máquina hoje: carga não conta pra progressão' : 'Outra máquina ou academia hoje?'; }
 function upsertToday(id, sets){
   if(!ST.logs[id]) ST.logs[id]=[];
   const t=diaTreino();
@@ -4233,13 +4268,14 @@ function historicalBestE1RM(id, excludeToday=true){
   const h=ST.logs[id]||[]; const t=today();
   let best=0;
   for(const sess of h){
-    if(excludeToday && sess.date===t) continue;
+    if(sess.outra || (excludeToday && sess.date===t)) continue;
     const b=bestE1RM(sess.sets);
     if(b>best) best=b;
   }
   return best;
 }
 function isPRSession(id, sets){
+  if((ST.logs[id]||[]).some(x=>x.outra && x.date===diaTreino())) return false;
   const cur=bestE1RM(sets);
   if(cur<=0) return false;
   const prev=historicalBestE1RM(id, true);
@@ -4452,7 +4488,7 @@ function suggestAssistida(sets, e, id, v){
 function nSetsFeitos(s){ return ((s&&s.sets)||[]).filter(x=>x&&x.done&&num(x.reps)>0).length; }
 function sessaoLeve(s, h, id){
   if(!s) return false;
-  if(s.fase==='deload') return true;
+  if(s.fase==='deload' || s.outra) return true;
   const n=nSetsFeitos(s);
   if(s.plan>0) return n < s.plan*0.6;
   // sem carimbo: compara com as séries que o programa (e o bloco atual) pede hoje fora da semana leve
@@ -4984,7 +5020,7 @@ function mediaSonoSemana(){
   if(!vals.length) return null;
   return {media: Math.round((vals.reduce((a,b)=>a+b,0)/vals.length)*10)/10, n: vals.length};
 }
-function weeklyVolume(){
+function weeklyVolume(janela=7){
   const out={};
   for(const mg of Object.keys(MG_LABELS)) out[mg]=0;
   const t=today();
@@ -4993,7 +5029,7 @@ function weeklyVolume(){
     const ex=exDoLog(id); if(!ex||!ex.mg) continue;   // efetivo: ordem e troca já aplicadas
     for(const sess of ST.logs[id]){
       const dd = daysBetween(sess.date, t);
-      if(dd<0 || dd>=7) continue;
+      if(dd<0 || dd>=janela) continue;
       const doneCount = validDoneCount(sess.sets);
       if(!doneCount) continue;
       for(const [mg,w] of Object.entries(ex.mg)){
@@ -5010,7 +5046,7 @@ function weeklyVolume(){
     const ex=tmpl?.ex[exIdx]; if(!ex||!ex.mg) continue;
     for(const sess of (ST.freelog[id]||[])){
       const dd = daysBetween(sess.date, t);
-      if(dd<0 || dd>=7) continue;
+      if(dd<0 || dd>=janela) continue;
       // Set válido na casa: done + reps>0 (kg pode ser 0 pra calistenia)
       const doneCount = (sess.sets||[]).filter(s=>s&&s.done&&num(s.reps)>0).length;
       if(!doneCount) continue;
@@ -5538,6 +5574,7 @@ function renderDays(){
     </div>`;
   }
   h+=cardPausaMeso();
+  h+=cardAtrasados();
   const _fase=faseMeso();
   h+=`<div class="meso f-${_fase.k}">
     <div class="ms-hd"><span class="ms-l">Fase da semana</span><span class="ms-w">semana ${mesoSemana()}<small>/4</small></span></div>
@@ -5831,6 +5868,7 @@ function renderDay(d){
           return `<div class="curva">${miniSpark(c)}<span class="cv-t">${c.length} sessões<b style="color:${dv>=0?'var(--ok)':'var(--push)'}">${dv>=0?'+':''}${pct}%</b></span></div>`; })()}
         ${e.t==='cardio' ? '<div class="colhead r-cardio"><span></span><span>min</span><span></span></div>' : '<div class="colhead r4"><span></span><span>kg</span><span>reps</span><span>RIR</span><span></span></div>'}
         ${rows}
+        ${e.t==='cardio' ? '' : `<button type="button" class="addset" onclick="toggleOutra('${id}', this)">${rotuloOutra((todaySession(id)||{}).outra)}</button>`}
         ${e.t==='cardio' ? '' : `<button class="addset" onclick="addSet('${id}')">${I.plus}<span>Série extra${nset>planned?` · ${nset-planned} a mais`:''}</span></button>`}
         <div class="loghint"><span>RIR = reps em reserva (1-3 no seu plano)</span><span class="saved" id="sv_${id}">${I.check2} salvo</span></div>
         ${dayCommentBlock('logs', id)}
@@ -6569,6 +6607,7 @@ function setCardio(f,v){
 
 /* ============ CORPO — peso, fotos, medidas, volume, PRs ============ */
 function renderCorpo(){
+  const vol4 = weeklyVolume(28);
   sub.textContent="Onde se mede o progresso real";
   const bws = ST.bw.slice(-30);
   const lastBW = ST.bw.length?ST.bw[ST.bw.length-1]:null;
@@ -6675,10 +6714,10 @@ function renderCorpo(){
     h+=`<div class="vbar2">
       <div class="vn ${isPrio?'prio':''}">${MG_LABELS[mg]}${isPrio?'<span class="star">★</span>':''}</div>
       <div class="track"><div class="fill" style="width:${pct}%;background:linear-gradient(90deg,${c}88,${c})"></div></div>
-      <div class="vv"><b>${v.toFixed(v%1?1:0)}</b>/${tgt}</div>
+      <div class="vv"><b>${v.toFixed(v%1?1:0)}</b>/${tgt}<small style="display:block;opacity:.6">méd ${Math.round((vol4[mg]||0)/4)}</small></div>
     </div>`;
   }
-  h+=`<p class="volnote">Séries duras feitas nos últimos 7 dias. Compostos contam 0.5 pros músculos secundários. <b>★ prioridade</b> · meta acima de 10-12 séries/semana.</p></div>`;
+  h+=`<p class="volnote">Séries duras feitas nos últimos 7 dias; <b>méd</b> = média semanal das últimas 4 semanas. Compostos contam 0.5 pros músculos secundários. <b>★ prioridade</b> · meta acima de 10-12 séries/semana.</p></div>`;
 
   // PRs por exercício
   const allPRs = [];
