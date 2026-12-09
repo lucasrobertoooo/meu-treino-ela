@@ -4,6 +4,7 @@ PWA single-file de treino pra ela. **iPhone (desde 19/09/2026) — e o Android a
 
 **Última atualização:** 2026-12-08.01 (do app dele: card de músculo parado, média de 4 semanas, "outra máquina" fora da progressão. NÃO portados de propósito: cobrança de peso/medida (evidência de auto-pesagem), dispensa da semana leve e troca de exercício (mudam o plano dela). SHELL v88)
 
+- 08/12 (.03): semana leve tem botão "Treinar completo" (meta.semLeveAte).
 - 08/12 (.02): botão Atualizar só testa a rede e recarrega (sem confirm, sem apagar SW/cache); não voltar ao modelo antigo.
 
 **Antes:** 2026-12-07.01 (tempo estimado varia com treino, semana e séries extras. `paceFactor` = real ÷ modelo das séries de CADA sessão; nunca dividir pelo modelo do dia de hoje, que se cancela. SHELL v87)

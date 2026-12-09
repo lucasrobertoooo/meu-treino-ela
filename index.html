@@ -1966,7 +1966,7 @@
 
 <script>
 /* ============ VERSÃO (visível na aba Mais pra confirmar deploy) ============ */
-const APP_VERSION = '2026-12-08.02';
+const APP_VERSION = '2026-12-08.03';
 
 /* ============ ÍCONES (Lucide, inline) ============ */
 const I = {
@@ -2807,7 +2807,26 @@ function cardPausaMeso(){
     <button class="pc-b" onclick="desfazerReancoraMeso()">Desfazer</button>
   </div>`;
 }
+/* SEMANA LEVE OPCIONAL (08/12/2026): dá pra treinar completo até o fim dela, e voltar atrás. */
+function leveRecusada(){ const a=ST.meta && ST.meta.semLeveAte; return !!a && daysBetween(today(), a)>=0; }
+function treinarCompleto(){
+  if(!ST.meta || typeof ST.meta!=='object') ST.meta={};
+  const d=mesoDesde(), a=ST.meta.deloadAte;
+  ST.meta.semLeveAte = (a && daysBetween(today(), a)>=0) ? a : dateAdd(today(), d ? 6-(((daysBetween(d, today())%7)+7)%7) : 6);
+  saveK('meta'); render(); showToast('Treino completo liberado', 'ok', 2400);
+}
+function voltarSemanaLeve(){ delete ST.meta.semLeveAte; saveK('meta'); render(); }
+function cardSemanaLeve(){
+  const rec=leveRecusada();
+  if(!rec && !emDeload()) return '';
+  return `<div class="pausa-card">
+    <div class="pc-t">${rec?'Semana leve desligada: treino completo':'Semana leve: uma série a menos'}</div>
+    <div class="pc-f">Mantenha a leve se carga ou repetições caíram, tem dor em articulação ou o sono anda ruim. Sem isso, pode treinar completo.</div>
+    <button class="pc-b" onclick="${rec?'voltarSemanaLeve()':'treinarCompleto()'}">${rec?'Voltar pra semana leve':'Treinar completo'}</button>
+  </div>`;
+}
 function emDeload(){
+  if(leveRecusada()) return false;
   const ate = ST.meta && ST.meta.deloadAte;
   if(ate && daysBetween(today(), ate) >= 0) return true;      // antecipado por fadiga
   return mesoSemana()===4;
@@ -2893,6 +2912,7 @@ function motivoSeries(e, planned){
 function anteciparDeload(){
   if(!confirm('Fazer a semana leve agora?\n\nSai uma série de cada exercício por 7 dias. Serve pra descarregar fadiga — a carga continua a mesma.')) return;
   if(!ST.meta || typeof ST.meta!=='object') ST.meta={};
+  delete ST.meta.semLeveAte;
   ST.meta.deloadAte = dateAdd(today(), 6);
   /* o ciclo passa a estar na semana 4 a partir de hoje: depois dos 7 dias vem a semana 1.
      Antes, antecipar na semana 3 emendava DUAS semanas leves (a antecipada e a do calendário). */
@@ -5573,6 +5593,7 @@ function renderDays(){
       <button onclick="anteciparDeload()">Semana leve</button>
     </div>`;
   }
+  h+=cardSemanaLeve();
   h+=cardPausaMeso();
   h+=cardAtrasados();
   const _fase=faseMeso();
@@ -7925,7 +7946,7 @@ function fundirBackup(o){
     }
     // deload: o mais recente manda
     if(R.mesoPausa && !M.mesoPausa){ M.mesoPausa=R.mesoPausa; rel.campos++; }
-    for(const k of ['deloadAte']){ const v=maisNova(M[k],R[k]); if(v && v!==M[k]){ M[k]=v; rel.campos++; } }
+    for(const k of ['deloadAte','semLeveAte']){ const v=maisNova(M[k],R[k]); if(v && v!==M[k]){ M[k]=v; rel.campos++; } }
     for(const k of ['lastDeloadWeek','_uidc']){ const v=Math.max(+M[k]||0, +R[k]||0); if(v && v!==M[k]){ M[k]=v; } }
     // recuperação: união por data
     if(R.rec && typeof R.rec==='object'){ M.rec=M.rec||{}; for(const d of Object.keys(R.rec)) if(M.rec[d]===undefined){ M.rec[d]=R.rec[d]; rel.campos++; } }
