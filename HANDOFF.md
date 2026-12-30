@@ -2,7 +2,32 @@
 
 PWA single-file de treino pra ela. **iPhone (desde 19/09/2026) — e o Android antigo enquanto durar; os dois sincronizam pelo mesmo Worker.** Fork do MeuTreino (do Lucas) que **já divergiu bastante** — não assuma que o que vale lá vale aqui.
 
-**Última atualização:** 2026-12-08.01 (do app dele: card de músculo parado, média de 4 semanas, "outra máquina" fora da progressão. NÃO portados de propósito: cobrança de peso/medida (evidência de auto-pesagem), dispensa da semana leve e troca de exercício (mudam o plano dela). SHELL v88)
+**Última atualização:** 2026-12-29.02 (**Auditoria profunda: correções nos dois apps.** SHELL v91)
+
+- **Paridade geral:** função de mesmo nome tem o mesmo corpo; diferença só com motivo em `tools/tests/paridade.json` (no repo do MeuTreino). Mexeu num app, rode `t_paridade.js`.
+- **Dia do registro:** `diaReg()`/`setDiaReg()` (hoje ou ontem) valem para peso, comida, sono e cardio; voltar ao app em outro dia volta para hoje (`conferirTela`).
+- **Peso do corpo:** uma implementação só (`bwDigita` → `bwFecha` → `bwGrava`); valor estranho pergunta ao SAIR do campo e, recusado, devolve o que estava salvo. Ritmo em `bwRitmo` (28 dias, com margem).
+- **Dia curto:** a lista do que fica de fora é gravada em `ST.meta.shortDays[data]` e não muda no meio do treino; série feita em exercício cortado é bônus (`extraAberto`) e não encerra o treino.
+- **Regulagem do aparelho:** `regulagemDe`, `regLinha`, `regBotao`; fica nas notas do exercício.
+- **Média de sono e de passos:** no Hoje, com 3 dias ou mais.
+- **Sync:** envio espaçado de 10 min (`nuvemAt`); cada registro funde por si (`_GAVETAS`, `fundirExmeta`).
+- **Academia e casa no mesmo dia são dois treinos:** o registro leva `local`; `modoDoRegistro`, `somaDoTreino(…,modo)` e `_histKey` separam. Em casa, 0 kg é resposta válida.
+- **Fotos:** nenhum exercício fica sem foto; as conferidas estão em `tools/tests/fotos-conferidas.json`.
+- **Ordem de publicação:** Worker sem o alarme (W1), depois os DOIS apps, depois o Worker com o aviso pontual (W2). Esta ordem substitui a de 2026-12-29.01.
+
+**Antes:** 2026-12-29.01 (**Troca com peso calculado + auditoria geral.** SHELL v91, cache com prefixo do app)
+
+- **Peso do substituto:** `EXCAT` (ficha por exercício: movimento, família, equipamento, convenção do kg, razão) + `cargaEstimada()`. Mesmo movimento em outra vaga usa o peso real; mesma família converte com margem de 10 a 25%; sem dado comparável, o app NÃO chuta. `viesFamilia()` corrige pelo erro das estimativas passadas (carimbo `est` na sessão).
+- **Origem das razões:** estudos onde há (Wong 2013, Saeterbakken 2011, Seo 2012), o resto tabela autorreportada (Strength Level). Não existe estudo supino → peck deck.
+- **Exercício novo precisa de 3 coisas:** `EX_BANK`, `EXCAT` e, se houver foto CERTA, `PHOTO_LOCAL`. O `t_troca.js` cobra.
+- **Fotos:** só arquivo local em `img/`.
+- **✓ com campo vazio** grava o número em cinza (a meta); sem meta, pede os números.
+- **Sync:** `unirSessao` junta série a série; sumiço em massa não vira lápide; senha do Worker fora do backup.
+- **Ordem de publicação:** primeiro os DOIS apps, depois o Worker (`push-worker`, CORS sem PUT barrava o envio pelo navegador).
+- **Regra dela mais fiel:** sobe só com TODAS as séries previstas no topo, mesma carga e nenhuma até a falha; no meio do treino a carga nunca sobe em exercício de sempre.
+- **Continuam fora de propósito:** cobrança de peso/medida e dispensa da semana leve.
+
+**Antes:** 2026-12-08.01 (do app dele: card de músculo parado, média de 4 semanas, "outra máquina" fora da progressão. NÃO portados de propósito: cobrança de peso/medida (evidência de auto-pesagem), dispensa da semana leve e troca de exercício (mudam o plano dela). SHELL v88)
 
 - 08/12 (.03): semana leve tem botão "Treinar completo" (meta.semLeveAte).
 - 08/12 (.02): botão Atualizar só testa a rede e recarrega (sem confirm, sem apagar SW/cache); não voltar ao modelo antigo.
