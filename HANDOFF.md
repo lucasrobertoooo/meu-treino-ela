@@ -2,7 +2,14 @@
 
 PWA single-file de treino pra ela. **iPhone (desde 19/09/2026) — e o Android antigo enquanto durar; os dois sincronizam pelo mesmo Worker.** Fork do MeuTreino (do Lucas) que **já divergiu bastante** — não assuma que o que vale lá vale aqui.
 
-**Última atualização:** 2026-12-29.02 (**Auditoria profunda: correções nos dois apps.** SHELL v91)
+**Última atualização:** 2026-12-30.02 (**Backup automático sem pedir exportação, nos dois apps.** SHELL v92)
+
+- **Ninguém pede mais para exportar:** saiu o `checkBackupReminder`. Na aba Hoje, `nuvemAlertaHtml()` só aparece se a pessoa precisa agir (nuvem desligada, recusada, ou 3+ dias sem conseguir enviar); em dia, `nuvemLinhaHtml()` mostra "Guardado há X" no fim. "Agora não" cala por 30 dias, só naquele aparelho.
+- **Ligar por código em celular com histórico:** Mais → Ligar a nuvem → "Colar o código" (`ligarPorCodigo`). Antes o código só era aceito com o app vazio. Testa antes de guardar e não troca ligação boa por ruim. Exportar fica como reserva em Mais.
+- **Por que código e não link:** no iPhone o app da Tela de Início pode não dividir os dados com o Safari, e link com senha ficaria no histórico.
+- **Teste:** `tools/tests/t_nuvem.js` (no repo do MeuTreino): avisos, código, volta inteira em aparelho limpo e separação dos dois apps.
+
+**Antes:** 2026-12-29.02 (**Auditoria profunda: correções nos dois apps.** SHELL v91)
 
 - **Paridade geral:** função de mesmo nome tem o mesmo corpo; diferença só com motivo em `tools/tests/paridade.json` (no repo do MeuTreino). Mexeu num app, rode `t_paridade.js`.
 - **Dia do registro:** `diaReg()`/`setDiaReg()` (hoje ou ontem) valem para peso, comida, sono e cardio; voltar ao app em outro dia volta para hoje (`conferirTela`).
